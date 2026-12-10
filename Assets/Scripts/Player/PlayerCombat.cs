@@ -1,6 +1,5 @@
 using UnityEngine;
 using ThroneSiege.Combat;
-using ThroneSiege.AI;
 using UnityStandardAssets.Characters.ThirdPerson;
 
 namespace ThroneSiege.Player
@@ -86,7 +85,8 @@ namespace ThroneSiege.Player
                 IsTransforming = true;
                 stats.Health.SetInvulnerable(true);
                 if (battle != null) battle.SetPhaseTransitionPaused(true);
-                PushNearbyEnemies();
+                if (battle != null)
+                    battle.PushNearbyEnemies(transform, transform.position, phasePushRadius, phasePushDistance, phasePushDuration);
                 phaseProgress.Begin("PhaseTwo");
                 restoreInput = input != null && input.enabled;
                 if (input != null) input.enabled = false;
@@ -169,29 +169,6 @@ namespace ThroneSiege.Player
         {
             phasePending = true;
             animator.ResetTrigger("Hit");
-        }
-
-        private void PushNearbyEnemies()
-        {
-            if (battle == null) return;
-            foreach (var enemy in battle.Enemies)
-            {
-                if (enemy == null || enemy.GetComponent<ActorHealth>().IsDead) continue;
-                Vector3 direction = enemy.transform.position - transform.position;
-                direction.y = 0f;
-                if (direction.sqrMagnitude > phasePushRadius * phasePushRadius) continue;
-                Vector3 origin = transform.position + Vector3.up;
-                bool blocked = false;
-                foreach (var hit in Physics.RaycastAll(origin, direction.normalized, direction.magnitude,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                    if (!hit.transform.IsChildOf(transform) && hit.collider.GetComponentInParent<CrusaderTankAI>() == null)
-                    {
-                        blocked = true;
-                        break;
-                    }
-                if (!blocked) enemy.GetComponent<StandardAIAnimationBridge>()?.RepelFrom(
-                    transform.position, phasePushDistance, phasePushDuration);
-            }
         }
 
         private void FinishPhaseTwo()

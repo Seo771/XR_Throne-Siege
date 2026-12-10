@@ -76,7 +76,8 @@ namespace ThroneSiege.Player
         public bool TryUse()
         {
             if (!isActiveAndEnabled || projectilePrefab == null || !stats.IsBattleActive || stats.Health.IsDead ||
-                Time.time < nextUseTime || (battle != null && battle.State != BattleManager.BattleState.Fighting))
+                Time.time < nextUseTime || (battle != null &&
+                    (battle.State != BattleManager.BattleState.Fighting || battle.IsPhaseTransitionPaused)))
                 return false;
 
             Vector3 origin;

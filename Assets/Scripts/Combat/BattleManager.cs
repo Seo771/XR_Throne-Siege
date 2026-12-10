@@ -179,6 +179,28 @@ namespace ThroneSiege.Combat
                 if (enemy != null) enemy.SetCinematicPaused(paused);
         }
 
+        public void PushNearbyEnemies(Transform source, Vector3 center, float radius, float distance, float duration)
+        {
+            foreach (var enemy in participants)
+            {
+                if (enemy == null || enemy.GetComponent<ActorHealth>().IsDead) continue;
+                Vector3 direction = enemy.transform.position - center;
+                direction.y = 0f;
+                if (direction.sqrMagnitude > radius * radius) continue;
+                Vector3 origin = center + Vector3.up;
+                bool blocked = false;
+                foreach (var hit in Physics.RaycastAll(origin, direction.normalized, direction.magnitude,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (!hit.transform.IsChildOf(source) && hit.collider.GetComponentInParent<CrusaderTankAI>() == null)
+                    {
+                        blocked = true;
+                        break;
+                    }
+                if (!blocked) enemy.GetComponent<StandardAIAnimationBridge>()?.RepelFrom(
+                    center, distance, duration);
+            }
+        }
+
         public void RestartBattle()
         {
             if (State == BattleState.Restarting) return;

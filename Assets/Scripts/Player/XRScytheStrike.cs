@@ -12,6 +12,7 @@ namespace ThroneSiege.Player
     public sealed class XRScytheStrike : MonoBehaviour
     {
         [SerializeField] private BoxCollider blade;
+        [SerializeField] private BattleManager battle;
         [SerializeField] private AudioSource swingAudio;
         [SerializeField, Min(0.1f)] private float minimumSwingSpeed = 1.5f;
         [SerializeField, Min(0f)] private float swingResetTime = 0.08f;
@@ -49,7 +50,8 @@ namespace ThroneSiege.Player
                 UpdateHolder(grab.firstInteractorSelecting);
 
             if (player == null || player.Health == null || !player.IsBattleActive ||
-                player.Health.IsDead || handAttach == null || trackedHand == null || blade == null || !blade.enabled)
+                player.Health.IsDead || (battle != null && battle.IsPhaseTransitionPaused) ||
+                handAttach == null || trackedHand == null || blade == null || !blade.enabled)
             {
                 ResetSwing();
                 return;
