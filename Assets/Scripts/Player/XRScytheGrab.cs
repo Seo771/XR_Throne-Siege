@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Filtering;
@@ -15,6 +16,7 @@ namespace ThroneSiege.Player
 
         [SerializeField] private Transform rightController;
 
+        private readonly List<Collider> heldTriggerColliders = new List<Collider>();
         private XRGrabInteractable grab;
         private XRBaseControllerInteractor holder;
         private XRBaseControllerInteractor.InputTriggerType originalTrigger;
@@ -57,6 +59,13 @@ namespace ThroneSiege.Player
             holder = controller;
             originalTrigger = controller.selectActionTrigger;
             controller.selectActionTrigger = XRBaseControllerInteractor.InputTriggerType.Toggle;
+
+            foreach (Collider collider in grab.colliders)
+            {
+                if (collider == null || collider.isTrigger) continue;
+                collider.isTrigger = true;
+                heldTriggerColliders.Add(collider);
+            }
 
             Transform handAttach = controller.GetAttachTransform(grab);
             if (controller is XRRayInteractor ray)
@@ -114,6 +123,9 @@ namespace ThroneSiege.Player
                 ray.allowAnchorControl = originalRayAnchorControl;
                 ray.translateSpeed = originalRayTranslateSpeed;
             }
+            foreach (Collider collider in heldTriggerColliders)
+                if (collider != null) collider.isTrigger = false;
+            heldTriggerColliders.Clear();
             holder = null;
             restoreTrigger = false;
         }

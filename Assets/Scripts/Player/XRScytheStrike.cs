@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using ThroneSiege.AI;
 using ThroneSiege.Combat;
+using Unity.XR.CoreUtils;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 
@@ -11,8 +12,12 @@ namespace ThroneSiege.Player
     public sealed class XRScytheStrike : MonoBehaviour
     {
         [SerializeField] private BoxCollider blade;
+        [SerializeField] private AudioSource swingAudio;
         [SerializeField, Min(0.1f)] private float minimumSwingSpeed = 1.5f;
         [SerializeField, Min(0f)] private float swingResetTime = 0.08f;
+
+        private const float MinimumSoundTravel = 0.22f;
+        private const float SwingSoundInterval = 0.45f;
 
         private readonly HashSet<ActorHealth> hitTargets = new HashSet<ActorHealth>();
         private readonly Collider[] overlaps = new Collider[32];
@@ -20,11 +25,19 @@ namespace ThroneSiege.Player
         private IXRSelectInteractor holder;
         private PlayerStats player;
         private Transform handAttach;
+        private Transform trackedHand;
+        private Transform head;
+        private Vector3 bladeTipInHand;
+        private Vector3 previousMotionTip;
         private Vector3 bladeCenterInGrip;
         private Quaternion bladeRotationInGrip;
         private Vector3 bladeHalfExtents;
         private Pose previousBladePose;
         private bool hasPreviousPose;
+        private bool swinging;
+        private Vector3 swingStartTip;
+        private bool swingSoundHandled;
+        private float nextSwingSoundTime;
         private float slowTime;
 
         private void Awake()
@@ -38,7 +51,7 @@ namespace ThroneSiege.Player
                 UpdateHolder(grab.firstInteractorSelecting);
 
             if (player == null || player.Health == null || !player.IsBattleActive ||
-                player.Health.IsDead || handAttach == null || blade == null || !blade.enabled)
+                player.Health.IsDead || handAttach == null || trackedHand == null || blade == null || !blade.enabled)
             {
                 ResetSwing();
                 return;
@@ -50,24 +63,50 @@ namespace ThroneSiege.Player
             var current = new Pose(origin.InverseTransformPoint(worldCenter),
                 Quaternion.Inverse(origin.rotation) * worldRotation);
 
+            // 손의 움직임만 측정해 시야 이동과 레이 부착점 거리 조절을 제외한다.
+            Vector3 referencePosition = head != null ? head.position : origin.position;
+            Vector3 motionTip = origin.InverseTransformDirection(
+                trackedHand.position - referencePosition + trackedHand.rotation * bladeTipInHand);
             float elapsed = Time.deltaTime;
             if (hasPreviousPose && elapsed > 0f)
             {
-                Vector3 tip = Vector3.left * bladeHalfExtents.x;
-                Vector3 previousTip = previousBladePose.position + previousBladePose.rotation * tip;
-                Vector3 currentTip = current.position + current.rotation * tip;
-                float speed = Vector3.Distance(previousTip, currentTip) / elapsed;
-
+                float speed = Vector3.Distance(previousMotionTip, motionTip) / elapsed;
                 slowTime = speed < minimumSwingSpeed * 0.5f ? slowTime + elapsed : 0f;
                 if (slowTime > 0f && slowTime >= swingResetTime)
+                {
+                    swinging = false;
                     hitTargets.Clear();
+                }
 
                 if (speed >= minimumSwingSpeed)
+                {
+                    if (!swinging)
+                    {
+                        swinging = true;
+                        swingStartTip = previousMotionTip;
+                        swingSoundHandled = false;
+                    }
+
+                    TryPlaySwingAudio(motionTip);
                     CheckBladeSweep(origin, current);
+                }
             }
 
+            previousMotionTip = motionTip;
             previousBladePose = current;
             hasPreviousPose = true;
+        }
+
+        private void TryPlaySwingAudio(Vector3 motionTip)
+        {
+            if (swingSoundHandled || (motionTip - swingStartTip).sqrMagnitude < MinimumSoundTravel * MinimumSoundTravel)
+                return;
+
+            swingSoundHandled = true;
+            if (Time.time < nextSwingSoundTime || swingAudio == null || swingAudio.clip == null) return;
+
+            swingAudio.PlayOneShot(swingAudio.clip);
+            nextSwingSoundTime = Time.time + SwingSoundInterval;
         }
 
         private void UpdateHolder(IXRSelectInteractor nextHolder)
@@ -76,13 +115,21 @@ namespace ThroneSiege.Player
             holder = nextHolder;
             player = nextHolder != null ? nextHolder.transform.GetComponentInParent<PlayerStats>() : null;
             handAttach = player != null ? nextHolder.GetAttachTransform(grab) : null;
-            if (handAttach == null || blade == null) return;
+            trackedHand = nextHolder is XRBaseControllerInteractor interactor && interactor.xrController != null
+                ? interactor.xrController.transform
+                : null;
+            head = player != null && player.TryGetComponent(out XROrigin origin) && origin.Camera != null
+                ? origin.Camera.transform
+                : null;
+            if (handAttach == null || trackedHand == null || blade == null) return;
 
             Transform weaponAttach = grab.GetAttachTransform(nextHolder);
             Quaternion inverseGrip = Quaternion.Inverse(weaponAttach.rotation);
             bladeCenterInGrip = inverseGrip * (blade.transform.TransformPoint(blade.center) - weaponAttach.position);
             bladeRotationInGrip = inverseGrip * blade.transform.rotation;
             bladeHalfExtents = Vector3.Scale(blade.size * 0.5f, blade.transform.lossyScale);
+            Vector3 tipInGrip = bladeCenterInGrip + bladeRotationInGrip * (Vector3.left * bladeHalfExtents.x);
+            bladeTipInHand = Quaternion.Inverse(trackedHand.rotation) * (handAttach.rotation * tipInGrip);
         }
 
         private void CheckBladeSweep(Transform origin, Pose current)
@@ -120,9 +167,12 @@ namespace ThroneSiege.Player
         {
             for (int i = 0; i < count && player.IsBattleActive; i++)
             {
-                EnemyStats enemy = colliders[i].GetComponentInParent<EnemyStats>();
-                if (enemy != null && enemy.Health != null && !enemy.Health.IsDead && hitTargets.Add(enemy.Health))
-                    enemy.Health.TakeDamage(player.AttackDamage);
+                var enemy = colliders[i].GetComponentInParent<CrusaderTankAI>();
+                if (enemy == null) continue;
+
+                var health = enemy.GetComponent<ActorHealth>();
+                if (health != null && !health.IsDead && hitTargets.Add(health))
+                    enemy.TakeInterruptingHit(player.AttackDamage);
             }
         }
 
@@ -130,6 +180,8 @@ namespace ThroneSiege.Player
         {
             holder = null;
             handAttach = null;
+            trackedHand = null;
+            head = null;
             player = null;
             ResetSwing();
         }
@@ -138,6 +190,7 @@ namespace ThroneSiege.Player
         {
             hitTargets.Clear();
             hasPreviousPose = false;
+            swinging = false;
             slowTime = 0f;
         }
     }

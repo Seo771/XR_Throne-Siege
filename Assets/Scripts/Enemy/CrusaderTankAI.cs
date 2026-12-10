@@ -213,14 +213,42 @@ namespace ThroneSiege.AI
             nextAttackTime = Time.time + stats.AttackCooldown;
         }
 
+        public void TakeInterruptingHit(float damage)
+        {
+            float previousHealth = health.CurrentHealth;
+            bool wasReacting = State == BehaviourState.Hit;
+            health.TakeDamage(damage);
+            if (health.CurrentHealth >= previousHealth || health.IsDead || wasReacting ||
+                !isActiveAndEnabled || !battleActive || cinematicPaused) return;
+
+            if (State == BehaviourState.Attack)
+            {
+                impactConsumed = true;
+                nextAttackTime = Time.time + stats.AttackCooldown;
+                animator.ResetTrigger("Attack");
+                EnterHitState();
+            }
+
+            if (State == BehaviourState.Hit)
+            {
+                animator.ResetTrigger("Hit");
+                animator.CrossFadeInFixedTime("Base Layer.Hit", 0.05f, 0);
+            }
+        }
+
         private void OnDamaged()
         {
-            // 일반 피격으로 이미 시작한 공격을 중단하지 않는다.
+            // 기존 공격은 기사의 진행 중인 공격을 중단시키지 않는다.
             if (!isActiveAndEnabled || !battleActive || cinematicPaused || State == BehaviourState.Attack || State == BehaviourState.Hit) return;
+            EnterHitState();
+            animator.SetTrigger("Hit");
+        }
+
+        private void EnterHitState()
+        {
             Stop();
             State = BehaviourState.Hit;
             actionProgress.Begin("Hit");
-            animator.SetTrigger("Hit");
         }
 
         private void OnDied()
