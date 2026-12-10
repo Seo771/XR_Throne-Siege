@@ -16,10 +16,9 @@ namespace ThroneSiege.Player
         [SerializeField, Min(0.1f)] private float minimumSwingSpeed = 1.5f;
         [SerializeField, Min(0f)] private float swingResetTime = 0.08f;
 
-        private const float MinimumSoundTravel = 0.22f;
-        private const float SwingSoundInterval = 0.45f;
-
         private readonly HashSet<ActorHealth> hitTargets = new HashSet<ActorHealth>();
+        private HashSet<CrusaderTankAI> bladeContacts = new HashSet<CrusaderTankAI>();
+        private HashSet<CrusaderTankAI> sampleContacts = new HashSet<CrusaderTankAI>();
         private readonly Collider[] overlaps = new Collider[32];
         private XRGrabInteractable grab;
         private IXRSelectInteractor holder;
@@ -34,10 +33,9 @@ namespace ThroneSiege.Player
         private Vector3 bladeHalfExtents;
         private Pose previousBladePose;
         private bool hasPreviousPose;
-        private bool swinging;
-        private Vector3 swingStartTip;
-        private bool swingSoundHandled;
-        private float nextSwingSoundTime;
+        private bool swingInProgress;
+        private bool swingCanDamage;
+        private float nextSwingTime;
         private float slowTime;
 
         private void Awake()
@@ -67,6 +65,7 @@ namespace ThroneSiege.Player
             Vector3 referencePosition = head != null ? head.position : origin.position;
             Vector3 motionTip = origin.InverseTransformDirection(
                 trackedHand.position - referencePosition + trackedHand.rotation * bladeTipInHand);
+            bool checkForHits = false;
             float elapsed = Time.deltaTime;
             if (hasPreviousPose && elapsed > 0f)
             {
@@ -74,39 +73,34 @@ namespace ThroneSiege.Player
                 slowTime = speed < minimumSwingSpeed * 0.5f ? slowTime + elapsed : 0f;
                 if (slowTime > 0f && slowTime >= swingResetTime)
                 {
-                    swinging = false;
+                    swingInProgress = false;
+                    swingCanDamage = false;
                     hitTargets.Clear();
                 }
 
                 if (speed >= minimumSwingSpeed)
                 {
-                    if (!swinging)
+                    if (!swingInProgress)
                     {
-                        swinging = true;
-                        swingStartTip = previousMotionTip;
-                        swingSoundHandled = false;
+                        swingInProgress = true;
+                        swingCanDamage = Time.time >= nextSwingTime;
+                        if (swingCanDamage) nextSwingTime = Time.time + player.AttackCooldown;
                     }
-
-                    TryPlaySwingAudio(motionTip);
-                    CheckBladeSweep(origin, current);
+                    checkForHits = swingCanDamage;
                 }
+            }
+
+            if (checkForHits)
+                CheckBladeSweep(origin, current);
+            else
+            {
+                bladeContacts.Clear();
+                CollectBladeContacts(worldCenter, worldRotation, bladeContacts);
             }
 
             previousMotionTip = motionTip;
             previousBladePose = current;
             hasPreviousPose = true;
-        }
-
-        private void TryPlaySwingAudio(Vector3 motionTip)
-        {
-            if (swingSoundHandled || (motionTip - swingStartTip).sqrMagnitude < MinimumSoundTravel * MinimumSoundTravel)
-                return;
-
-            swingSoundHandled = true;
-            if (Time.time < nextSwingSoundTime || swingAudio == null || swingAudio.clip == null) return;
-
-            swingAudio.PlayOneShot(swingAudio.clip);
-            nextSwingSoundTime = Time.time + SwingSoundInterval;
         }
 
         private void UpdateHolder(IXRSelectInteractor nextHolder)
@@ -140,7 +134,11 @@ namespace ThroneSiege.Player
                 Mathf.Deg2Rad * bladeHalfExtents.magnitude;
             int samples = Mathf.Clamp(Mathf.CeilToInt((centerTravel + turnTravel) / 0.04f), 1, 16);
 
-            for (int i = 0; i <= samples && player.IsBattleActive; i++)
+            // 이미 닿아 있거나 리그 이동만으로 겹친 대상은 기존 접촉으로 본다.
+            CollectBladeContacts(origin.TransformPoint(previousBladePose.position),
+                origin.rotation * previousBladePose.rotation, bladeContacts);
+
+            for (int i = 1; i <= samples && player.IsBattleActive; i++)
             {
                 float fraction = (float)i / samples;
                 Vector3 center = origin.TransformPoint(
@@ -148,32 +146,49 @@ namespace ThroneSiege.Player
                 Quaternion rotation = origin.rotation *
                     Quaternion.Slerp(previousBladePose.rotation, current.rotation, fraction);
 
-                int count = Physics.OverlapBoxNonAlloc(center, bladeHalfExtents, overlaps, rotation,
-                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-                if (count == overlaps.Length)
+                sampleContacts.Clear();
+                CollectBladeContacts(center, rotation, sampleContacts);
+                foreach (CrusaderTankAI enemy in sampleContacts)
                 {
-                    var all = Physics.OverlapBox(center, bladeHalfExtents, rotation,
-                        Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
-                    ApplyHits(all, all.Length);
+                    if (!player.IsBattleActive) break;
+                    if (!bladeContacts.Contains(enemy)) ApplyHit(enemy);
                 }
-                else
-                {
-                    ApplyHits(overlaps, count);
-                }
+
+                (bladeContacts, sampleContacts) = (sampleContacts, bladeContacts);
             }
         }
 
-        private void ApplyHits(Collider[] colliders, int count)
+        private void CollectBladeContacts(Vector3 center, Quaternion rotation, HashSet<CrusaderTankAI> contacts)
         {
-            for (int i = 0; i < count && player.IsBattleActive; i++)
+            Collider[] results = overlaps;
+            int count = Physics.OverlapBoxNonAlloc(center, bladeHalfExtents, results, rotation,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+            if (count == results.Length)
             {
-                var enemy = colliders[i].GetComponentInParent<CrusaderTankAI>();
-                if (enemy == null) continue;
-
-                var health = enemy.GetComponent<ActorHealth>();
-                if (health != null && !health.IsDead && hitTargets.Add(health))
-                    enemy.TakeInterruptingHit(player.AttackDamage);
+                results = Physics.OverlapBox(center, bladeHalfExtents, rotation,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+                count = results.Length;
             }
+
+            for (int i = 0; i < count; i++)
+            {
+                var enemy = results[i].GetComponentInParent<CrusaderTankAI>();
+                if (enemy != null) contacts.Add(enemy);
+            }
+        }
+
+        private void ApplyHit(CrusaderTankAI enemy)
+        {
+            var health = enemy.GetComponent<ActorHealth>();
+            if (health == null || health.IsDead || hitTargets.Contains(health)) return;
+
+            float previousHealth = health.CurrentHealth;
+            enemy.TakeInterruptingHit(player.AttackDamage);
+            if (health.CurrentHealth >= previousHealth) return;
+
+            hitTargets.Add(health);
+            if (hitTargets.Count == 1 && swingAudio != null && swingAudio.clip != null)
+                swingAudio.PlayOneShot(swingAudio.clip);
         }
 
         private void OnDisable()
@@ -189,8 +204,11 @@ namespace ThroneSiege.Player
         private void ResetSwing()
         {
             hitTargets.Clear();
+            bladeContacts.Clear();
+            sampleContacts.Clear();
             hasPreviousPose = false;
-            swinging = false;
+            swingInProgress = false;
+            swingCanDamage = false;
             slowTime = 0f;
         }
     }

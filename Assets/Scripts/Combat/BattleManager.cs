@@ -21,6 +21,8 @@ namespace ThroneSiege.Combat
 
         [Header("진행")]
         [SerializeField] private bool startAutomatically = true;
+        [Tooltip("전투 시작 때 활성화할 적 그룹")]
+        [SerializeField] private GameObject encounterRoot;
 
         public BattleState State { get; private set; } = BattleState.Waiting;
         public IReadOnlyList<CrusaderTankAI> Enemies => participants;
@@ -51,14 +53,32 @@ namespace ThroneSiege.Combat
                 player.Health.Died += OnPlayerDied;
             }
 
+            if (encounterRoot != null)
+                encounterRoot.SetActive(false);
+            else
+                RegisterEnemies();
+
+            ready = player != null && player.Health != null && !player.Health.IsDead &&
+                (encounterRoot != null || RemainingEnemies > 0);
+            if (!ready) Debug.LogError("BattleManager에 살아 있는 플레이어와 적을 연결해야 합니다.", this);
+        }
+
+        private void RegisterEnemies()
+        {
             Transform playerTarget = player != null ? player.transform : null;
             if (player != null && player.TryGetComponent(out XRPlayerTrackingTarget tracking))
                 playerTarget = tracking.Target;
 
-            var candidates = enemies != null && enemies.Length > 0 ? enemies : FindObjectsOfType<CrusaderTankAI>();
+            var candidates = enemies;
+            if (candidates == null || candidates.Length == 0)
+                candidates = encounterRoot != null
+                    ? encounterRoot.GetComponentsInChildren<CrusaderTankAI>()
+                    : FindObjectsOfType<CrusaderTankAI>();
             foreach (var enemy in candidates)
             {
                 if (enemy == null || enemy.gameObject.scene != gameObject.scene || participants.Contains(enemy)) continue;
+                if (encounterRoot != null && (!enemy.gameObject.activeInHierarchy ||
+                    !enemy.transform.IsChildOf(encounterRoot.transform))) continue;
                 var health = enemy.GetComponent<ActorHealth>();
                 if (health == null || health.IsDead || enemyHealths.Contains(health)) continue;
                 participants.Add(enemy);
@@ -71,8 +91,6 @@ namespace ThroneSiege.Combat
             }
 
             RemainingEnemies = CountLivingEnemies();
-            ready = player != null && player.Health != null && !player.Health.IsDead && RemainingEnemies > 0;
-            if (!ready) Debug.LogError("BattleManager에 살아 있는 플레이어와 적을 연결해야 합니다.", this);
         }
 
         private void Start()
@@ -85,11 +103,25 @@ namespace ThroneSiege.Combat
         public void StartBattle()
         {
             if (!CanStartBattle) return;
+            if (encounterRoot != null)
+            {
+                encounterRoot.SetActive(true);
+                RegisterEnemies();
+                if (RemainingEnemies == 0)
+                {
+                    ready = false;
+                    encounterRoot.SetActive(false);
+                    Debug.LogError("전투 시작 그룹에 살아 있는 적이 없습니다.", this);
+                    return;
+                }
+            }
+
             State = BattleState.Fighting;
             player.ResetForNewBattle();
             if (State != BattleState.Fighting) return;
             foreach (var enemy in participants)
                 if (enemy != null) enemy.SetBattleActive(true);
+            if (encounterRoot != null) RemainingEnemiesChanged?.Invoke(RemainingEnemies);
             StateChanged?.Invoke(State);
             EvaluateResult();
         }

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using ThroneSiege.Combat;
 using UnityEngine;
 using UnityEngine.XR.Interaction.Toolkit;
 using UnityEngine.XR.Interaction.Toolkit.Filtering;
@@ -15,6 +16,7 @@ namespace ThroneSiege.Player
         private const float RayGrabTranslateSpeed = 0.22f;
 
         [SerializeField] private Transform rightController;
+        [SerializeField] private BattleManager battleToStart;
 
         private readonly List<Collider> heldTriggerColliders = new List<Collider>();
         private XRGrabInteractable grab;
@@ -88,6 +90,7 @@ namespace ThroneSiege.Player
             var body = GetComponent<Rigidbody>();
             body.position = position;
             body.rotation = rotation;
+            battleToStart?.StartBattle();
         }
 
         private void OnReleased(SelectExitEventArgs args)

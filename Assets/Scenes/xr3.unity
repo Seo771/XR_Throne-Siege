@@ -1384,7 +1384,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: Q
+  m_text: X
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 7d70460284009bd479a853fd6e4c6397, type: 2}
   m_sharedMaterial: {fileID: 4842700285940313096, guid: 7d70460284009bd479a853fd6e4c6397, type: 2}
@@ -1542,7 +1542,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!4 &274581613
 Transform:
   m_ObjectHideFlags: 0
@@ -2369,7 +2369,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4134505312059479865, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 4134505312059479865, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
       propertyPath: m_LocalRotation.x
@@ -2377,7 +2377,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4134505312059479865, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 4134505312059479865, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
       propertyPath: m_LocalRotation.z
@@ -2389,7 +2389,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 4134505312059479865, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 0
+      value: 180
       objectReference: {fileID: 0}
     - target: {fileID: 4134505312059479865, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -2480,6 +2480,28 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6c43817cc19e43d7a4a95a412048d332, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
+--- !u!114 &504234270
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 504234251}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 233460b20a384d1faefeb2a61dd88670, type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: ""
+  projectilePrefab: {fileID: 700001, guid: 6350d39f0c6f68745b9db30690a6cfd4, type: 3}
+  damage: 40
+  cooldown: 5
+  spawnOffset: {x: 0, y: 1.2, z: 0.7}
+  phaseTwoSpreadAngle: 15
+--- !u!4 &504234257 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 9014170783705847996, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
+  m_PrefabInstance: {fileID: 504234250}
+  m_PrefabAsset: {fileID: 0}
 --- !u!1 &504234258 stripped
 GameObject:
   m_CorrespondingSourceObject: {fileID: 168243530322359989, guid: ae8a45b9d38012f4089dd386600cd6ee, type: 3}
@@ -2781,11 +2803,6 @@ PrefabInstance:
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: ae8a45b9d38012f4089dd386600cd6ee, type: 3}
---- !u!4 &504234257 stripped
-Transform:
-  m_CorrespondingSourceObject: {fileID: 9014170783705847996, guid: 895f6f3c2d334633b5800312285058d2, type: 3}
-  m_PrefabInstance: {fileID: 504234250}
-  m_PrefabAsset: {fileID: 0}
 --- !u!114 &504234266
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -2796,9 +2813,10 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: f540c45ee914fb5b323db908f61bd537, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   rightController: {fileID: 504234257}
+  battleToStart: {fileID: 1340072998}
 --- !u!65 &504234267 stripped
 BoxCollider:
   m_CorrespondingSourceObject: {fileID: 8774903705451841203, guid: ae8a45b9d38012f4089dd386600cd6ee, type: 3}
@@ -2814,8 +2832,8 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: d3948cc693d6493db13e97bd645a8422, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
+  m_Name: 
+  m_EditorClassIdentifier: 
   blade: {fileID: 504234267}
   swingAudio: {fileID: 504234269}
   minimumSwingSpeed: 1.5
@@ -4271,7 +4289,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
@@ -4361,7 +4379,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 952306900}
-  m_Enabled: 1
+  m_Enabled: 0
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 42446bcf53a64c88896fc269234caa08, type: 3}
   m_Name: 
@@ -5935,6 +5953,7 @@ GameObject:
   - component: {fileID: 1340072999}
   - component: {fileID: 1340072998}
   - component: {fileID: 2200000010}
+  - component: {fileID: 1340073000}
   m_Layer: 0
   m_Name: BattleManager
   m_TagString: Untagged
@@ -5962,7 +5981,24 @@ MonoBehaviour:
   - {fileID: 252381127}
   - {fileID: 1008316233}
   - {fileID: 466574587}
-  startAutomatically: 1
+  startAutomatically: 0
+  encounterRoot: {fileID: 274581612}
+--- !u!114 &1340073000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1340072997}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2a5b9c1dfaf7413b8d3343730e23c491, type: 3}
+  m_Name: ""
+  m_EditorClassIdentifier: ""
+  battle: {fileID: 1340072998}
+  enemyHealthBar: {fileID: 2097787446}
+  banner: {fileID: 952306902}
+  bannerTimer: {fileID: 952306904}
 --- !u!4 &1340072999
 Transform:
   m_ObjectHideFlags: 0
@@ -8599,7 +8635,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &2097787447
 RectTransform:
   m_ObjectHideFlags: 0
@@ -11561,17 +11597,6 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: f8b7e51db4184c5eb64ea6d4586c87af, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  skill: {fileID: 2500000021}
+  skill: {fileID: 504234270}
   cooldownPanel: {fileID: 656588792}
   cooldownText: {fileID: 1933160481}
---- !u!114 &2500000021 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 4862454068447619572, guid: 54b8e16457b72954baf51727b3be5e11, type: 3}
-  m_PrefabInstance: {fileID: 2097959797}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 233460b20a384d1faefeb2a61dd88670, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
