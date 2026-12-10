@@ -51,6 +51,10 @@ namespace ThroneSiege.Combat
                 player.Health.Died += OnPlayerDied;
             }
 
+            Transform playerTarget = player != null ? player.transform : null;
+            if (player != null && player.TryGetComponent(out XRPlayerTrackingTarget tracking))
+                playerTarget = tracking.Target;
+
             var candidates = enemies != null && enemies.Length > 0 ? enemies : FindObjectsOfType<CrusaderTankAI>();
             foreach (var enemy in candidates)
             {
@@ -59,7 +63,7 @@ namespace ThroneSiege.Combat
                 if (health == null || health.IsDead || enemyHealths.Contains(health)) continue;
                 participants.Add(enemy);
                 enemyHealths.Add(health);
-                enemy.Configure(player != null ? player.transform : null);
+                enemy.Configure(playerTarget);
                 enemy.SetBattleActive(false);
                 health.Died += OnEnemyDied;
                 var agent = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();

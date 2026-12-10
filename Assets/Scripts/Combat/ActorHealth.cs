@@ -54,12 +54,14 @@ namespace ThroneSiege.Combat
         {
             if (IsDead || IsInvulnerable || amount <= 0f) return;
             currentHealth = Mathf.Max(0f, CurrentHealth - amount);
+            Animator animator = drivePlayerAnimator ? GetComponent<Animator>() : null;
+            bool canAnimate = animator != null && animator.runtimeAnimatorController != null;
             if (IsDead)
             {
                 Died?.Invoke();
                 if (drivePlayerAnimator)
                 {
-                    GetComponent<Animator>()?.SetBool("Dead", true);
+                    if (canAnimate) animator.SetBool("Dead", true);
                     // 플레이어가 사망하면 Standard Assets 이동 컴포넌트도 중지한다.
                     foreach (MonoBehaviour component in GetComponents<MonoBehaviour>())
                         if (component is UnityStandardAssets.Characters.ThirdPerson.ThirdPersonCharacter ||
@@ -78,14 +80,9 @@ namespace ThroneSiege.Combat
                 var playerCombat = drivePlayerAnimator ? GetComponent<ThroneSiege.Player.PlayerCombat>() : null;
                 bool suppressHitReaction = playerCombat != null && (playerCombat.IsAttacking || playerCombat.IsTransforming);
                 Damaged?.Invoke();
-                if (drivePlayerAnimator && !suppressHitReaction) GetComponent<Animator>()?.SetTrigger("Hit");
+                if (canAnimate && !suppressHitReaction) animator.SetTrigger("Hit");
             }
             HealthChanged?.Invoke();
-        }
-
-        public void ConfigurePlayer()
-        {
-            drivePlayerAnimator = true;
         }
 
         public void SetInvulnerable(bool value)

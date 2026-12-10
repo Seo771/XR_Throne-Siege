@@ -93,7 +93,7 @@ namespace ThroneSiege.AI
                 GameObject player = GameObject.FindGameObjectWithTag("Player");
                 if (player != null) target = player.transform;
             }
-            if (target != null) targetHealth = target.GetComponent<ActorHealth>();
+            if (target != null) targetHealth = target.GetComponentInParent<ActorHealth>();
             if (!agent.isOnNavMesh && NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 3f, agent.areaMask))
                 agent.Warp(hit.position);
             State = BehaviourState.Idle;
@@ -194,14 +194,15 @@ namespace ThroneSiege.AI
         private bool HasClearAttackPath()
         {
             if (target == null) return false;
+            Transform targetOwner = targetHealth != null ? targetHealth.transform : target;
             Vector3 origin = transform.position + Vector3.up;
             Vector3 offset = target.position + Vector3.up - origin;
             foreach (var collider in Physics.OverlapSphere(origin, 0.03f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (!collider.transform.IsChildOf(transform) && !collider.transform.IsChildOf(target)) return false;
+                if (!collider.transform.IsChildOf(transform) && !collider.transform.IsChildOf(targetOwner)) return false;
             foreach (RaycastHit hit in Physics.RaycastAll(origin, offset.normalized, offset.magnitude,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(target)) return false;
+                if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(targetOwner)) return false;
             return true;
         }
 

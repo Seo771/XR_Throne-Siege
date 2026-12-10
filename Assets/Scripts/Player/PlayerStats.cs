@@ -31,7 +31,6 @@ namespace ThroneSiege.Player
         private void Awake()
         {
             Health = GetComponent<ActorHealth>();
-            Health.ConfigurePlayer();
             ResetForNewBattle();
         }
 
