@@ -1,5 +1,7 @@
 using ThroneSiege.Combat;
+using Unity.XR.CoreUtils;
 using UnityEngine;
+using UnityEngine.XR.Interaction.Toolkit;
 
 namespace ThroneSiege.Player
 {
@@ -7,9 +9,10 @@ namespace ThroneSiege.Player
     [RequireComponent(typeof(PlayerStats), typeof(XRPlayerTrackingTarget))]
     public sealed class XRPhaseTwoTransition : MonoBehaviour
     {
-        [SerializeField] private BattleManager battle;
         private const float CircleGroundOffset = 0.035f;
 
+        [SerializeField] private BattleManager battle;
+        [SerializeField] private TeleportationArea arenaTeleportArea;
         [SerializeField] private AudioClip roar;
         [SerializeField] private GameObject magicCirclePrefab;
         [SerializeField, Min(0.05f)] private float duration = 3f;
@@ -19,6 +22,9 @@ namespace ThroneSiege.Player
 
         private PlayerStats player;
         private XRPlayerTrackingTarget tracking;
+        private LocomotionSystem locomotion;
+        private XROrigin suspendedOrigin;
+        private bool reenableArenaTeleport;
         private GameObject roarObject;
         private GameObject magicCircle;
         private float elapsed;
@@ -29,6 +35,7 @@ namespace ThroneSiege.Player
         {
             player = GetComponent<PlayerStats>();
             tracking = GetComponent<XRPlayerTrackingTarget>();
+            locomotion = GetComponentInChildren<LocomotionSystem>();
         }
 
         private void OnEnable()
@@ -56,6 +63,7 @@ namespace ThroneSiege.Player
             wasInvulnerable = player.Health.IsInvulnerable;
             player.Health.SetInvulnerable(true);
             battle.SetPhaseTransitionPaused(true);
+            SuspendLocomotion();
 
             Transform groundTarget = tracking.Target;
             Vector3 center = groundTarget.position;
@@ -82,10 +90,33 @@ namespace ThroneSiege.Player
             if (elapsed >= duration) EndTransition();
         }
 
+        private void SuspendLocomotion()
+        {
+            reenableArenaTeleport = arenaTeleportArea != null && arenaTeleportArea.enabled;
+            if (reenableArenaTeleport) arenaTeleportArea.enabled = false;
+
+            if (locomotion == null) return;
+            // 기존 XRI Provider의 이동 대상만 분리하고 카메라·컨트롤러의 추적은 유지한다.
+            suspendedOrigin = locomotion.xrOrigin;
+            locomotion.xrOrigin = null;
+        }
+
+        private void ResumeLocomotion()
+        {
+            if (locomotion != null && locomotion.xrOrigin == null && suspendedOrigin != null)
+                locomotion.xrOrigin = suspendedOrigin;
+            suspendedOrigin = null;
+
+            if (reenableArenaTeleport && arenaTeleportArea != null)
+                arenaTeleportArea.enabled = true;
+            reenableArenaTeleport = false;
+        }
+
         private void EndTransition()
         {
             if (!transitioning) return;
             transitioning = false;
+            ResumeLocomotion();
             player.Health.SetInvulnerable(player.IsBattleActive && wasInvulnerable);
             if (battle != null) battle.SetPhaseTransitionPaused(false);
             if (magicCircle != null)

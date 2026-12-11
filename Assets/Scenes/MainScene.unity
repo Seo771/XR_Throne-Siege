@@ -5002,6 +5002,7 @@ MonoBehaviour:
   - {fileID: 1008316233}
   - {fileID: 466574587}
   startAutomatically: 1
+  encounterRoot: {fileID: 0}
 --- !u!4 &1340072999
 Transform:
   m_ObjectHideFlags: 0
@@ -10416,6 +10417,10 @@ PrefabInstance:
     - target: {fileID: 5628830644458369402, guid: 54b8e16457b72954baf51727b3be5e11, type: 3}
       propertyPath: m_Name
       value: Player_Necromanser
+      objectReference: {fileID: 0}
+    - target: {fileID: 5628830644458369402, guid: 54b8e16457b72954baf51727b3be5e11, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 54b8e16457b72954baf51727b3be5e11, type: 3}
