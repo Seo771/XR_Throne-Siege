@@ -187,7 +187,6 @@ GameObject:
   - component: {fileID: 3669810071924038820}
   - component: {fileID: 946393571029372407}
   - component: {fileID: 5609817919570368601}
-  - component: {fileID: 700007}
   - component: {fileID: 700001}
   m_Layer: 0
   m_Name: SkullSkill
@@ -243,23 +242,6 @@ Rigidbody:
   m_Interpolate: 0
   m_Constraints: 0
   m_CollisionDetection: 0
---- !u!114 &700007
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 820099999875508779}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: c8634e062924929664361c08745211fb, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  action: 2
-  target: {fileID: 700004}
-  source: {fileID: 0}
-  triggerCount: 1
-  repeatTrigger: 0
 --- !u!114 &700001
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -275,6 +257,7 @@ MonoBehaviour:
   speed: 8
   lifetime: 4
   flightAudio: {fileID: 5315699840425197460}
+  explosionVisual: {fileID: 700004}
 --- !u!1 &7442628476498566501
 GameObject:
   m_ObjectHideFlags: 0

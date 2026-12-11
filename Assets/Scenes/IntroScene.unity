@@ -1549,12 +1549,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 54
-  m_fontSizeBase: 54
+  m_fontSize: 26
+  m_fontSizeBase: 26
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 54
+  m_fontSizeMax: 26
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256
@@ -1657,13 +1657,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<size=26><color=#DABF93>\uC774\uB3D9\uACFC \uD68C\uC804</color></size>\n\uC67C\uCABD
-    \uC2A4\uD2F1 \xB7 \uC624\uB978\uCABD \uC2A4\uD2F1\n<size=15> </size>\n<size=26><color=#DABF93>\uC804\uD22C
-    \uC2DC\uC791</color></size>\n\uC624\uB978\uC190 \uADF8\uB9BD\uC73C\uB85C \uB0AB
-    \uC7A1\uAE30\n<size=15> </size>\n<size=26><color=#DABF93>\uADFC\uC811 \uACF5\uACA9</color></size>\n\uB0AB
-    \uD718\uB450\uB974\uAE30\n<size=15> </size>\n<size=26><color=#DABF93>\uD574\uACE8
-    \uBC1C\uC0AC</color></size>\n\uBC14\uB77C\uBCF4\uB294 \uBC29\uD5A5\uC73C\uB85C
-    \uC67C\uC190 X"
+  m_text: "\uc774\ub3d9\uacfc \ud68c\uc804\n\uc67c\ucabd \uc2a4\ud2f1 \u00b7 \uc624\ub978\ucabd \uc2a4\ud2f1\n\n\uc804\ud22c \uc2dc\uc791\n\uc624\ub978\uc190 \uadf8\ub9bd\uc73c\ub85c \ub0ab \uc7a1\uae30\n\n\uadfc\uc811 \uacf5\uaca9\n\ub0ab \ud718\ub450\ub974\uae30\n\n\ud574\uace8 \ubc1c\uc0ac\n\ubc14\ub77c\ubcf4\ub294 \ubc29\ud5a5\uc73c\ub85c \uc67c\uc190 X"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 7d70460284009bd479a853fd6e4c6397, type: 2}
   m_sharedMaterial: {fileID: 4842700285940313096, guid: 7d70460284009bd479a853fd6e4c6397, type: 2}
@@ -1690,12 +1684,12 @@ MonoBehaviour:
   m_faceColor:
     serializedVersion: 2
     rgba: 4294967295
-  m_fontSize: 34
-  m_fontSizeBase: 34
+  m_fontSize: 26
+  m_fontSizeBase: 26
   m_fontWeight: 400
   m_enableAutoSizing: 0
   m_fontSizeMin: 18
-  m_fontSizeMax: 34
+  m_fontSizeMax: 26
   m_fontStyle: 0
   m_HorizontalAlignment: 1
   m_VerticalAlignment: 256

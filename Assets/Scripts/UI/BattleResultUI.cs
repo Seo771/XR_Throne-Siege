@@ -1,6 +1,9 @@
+using System.Collections.Generic;
 using ThroneSiege.Combat;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.XR.Interaction.Toolkit;
+using Unity.XR.CoreUtils;
 
 namespace ThroneSiege.UI
 {
@@ -11,7 +14,38 @@ namespace ThroneSiege.UI
         [SerializeField] private GameObject result;
         [SerializeField] private GameObject victoryPanel;
         [SerializeField] private GameObject defeatPanel;
+        [SerializeField] private GameObject xrPlayer;
+        [SerializeField] private GameObject combatHud;
+        [SerializeField] private TeleportationArea arenaTeleportArea;
+
+        private const float ResultDistance = 1.65f;
+        private const float ResultHeightOffset = 0.1f;
+
         private Button[] restartButtons;
+        private XROrigin xrOrigin;
+        private LocomotionSystem locomotion;
+        private XROrigin suspendedOrigin;
+        private bool showingXrResult;
+        private bool restoreHud;
+        private bool restoreTeleportArea;
+
+        private Camera defeatCamera;
+        private int previousCameraMask;
+        private CameraClearFlags previousClearFlags;
+        private Color previousBackgroundColor;
+        private readonly Dictionary<XRRayInteractor, (LayerMask mask, bool blocksUi)> defeatRaySettings =
+            new Dictionary<XRRayInteractor, (LayerMask, bool)>();
+        private readonly Dictionary<GameObject, int> defeatVisualLayers = new Dictionary<GameObject, int>();
+        private readonly List<XRDirectInteractor> suspendedDefeatDirectHands = new List<XRDirectInteractor>();
+
+        private void Awake()
+        {
+            if (xrPlayer == null || result == null) return;
+            xrOrigin = xrPlayer.GetComponent<XROrigin>();
+            locomotion = xrPlayer.GetComponentInChildren<LocomotionSystem>();
+            if (xrOrigin != null && result.TryGetComponent(out Canvas resultCanvas))
+                resultCanvas.worldCamera = xrOrigin.Camera;
+        }
 
         private void OnEnable()
         {
@@ -28,15 +62,138 @@ namespace ThroneSiege.UI
             if (restartButtons != null)
                 foreach (Button button in restartButtons)
                     if (button != null) button.onClick.RemoveListener(Restart);
+            RestoreXrPresentation();
         }
 
         private void Refresh(BattleManager.BattleState state)
         {
             bool victory = state == BattleManager.BattleState.Victory;
             bool defeat = state == BattleManager.BattleState.Defeat;
+            bool showResult = victory || defeat;
+            if (showResult && !showingXrResult && xrOrigin != null)
+                BeginXrPresentation(defeat);
+            else if (!showResult && state != BattleManager.BattleState.Restarting)
+                RestoreXrPresentation();
+
             if (victoryPanel != null) victoryPanel.SetActive(victory);
             if (defeatPanel != null) defeatPanel.SetActive(defeat);
-            if (result != null) result.SetActive(victory || defeat);
+            if (result != null) result.SetActive(showResult);
+        }
+
+        private void BeginXrPresentation(bool defeat)
+        {
+            Camera headCamera = xrOrigin.Camera;
+            if (headCamera == null) return;
+
+            Transform head = headCamera.transform;
+            Vector3 forward = Vector3.ProjectOnPlane(head.forward, Vector3.up);
+            if (forward.sqrMagnitude < 0.01f)
+                forward = Vector3.ProjectOnPlane(xrOrigin.transform.forward, Vector3.up);
+            forward.Normalize();
+
+            result.transform.SetPositionAndRotation(
+                head.position + forward * ResultDistance - Vector3.up * ResultHeightOffset,
+                Quaternion.LookRotation(forward, Vector3.up));
+
+            showingXrResult = true;
+            if (locomotion != null)
+            {
+                suspendedOrigin = locomotion.xrOrigin;
+                locomotion.xrOrigin = null;
+            }
+
+            restoreTeleportArea = arenaTeleportArea != null && arenaTeleportArea.enabled;
+            if (restoreTeleportArea) arenaTeleportArea.enabled = false;
+
+            restoreHud = combatHud != null && combatHud.activeSelf;
+            if (restoreHud) combatHud.SetActive(false);
+
+            if (defeat) ShowDefeatOnly(headCamera);
+        }
+
+        private void ShowDefeatOnly(Camera headCamera)
+        {
+            int uiLayer = result.layer;
+            defeatCamera = headCamera;
+            previousCameraMask = headCamera.cullingMask;
+            previousClearFlags = headCamera.clearFlags;
+            previousBackgroundColor = headCamera.backgroundColor;
+            headCamera.cullingMask = 1 << uiLayer;
+            headCamera.clearFlags = CameraClearFlags.SolidColor;
+            headCamera.backgroundColor = Color.black;
+
+            foreach (var ray in xrPlayer.GetComponentsInChildren<XRRayInteractor>(true))
+            {
+                defeatRaySettings.Add(ray, (ray.raycastMask, ray.blockUIOnInteractableSelection));
+                ray.raycastMask = 1 << uiLayer; // XRI의 물리 레이와 UI 레이어 필터가 같은 마스크를 사용한다.
+                ray.blockUIOnInteractableSelection = false;
+            }
+
+            foreach (var hand in xrPlayer.GetComponentsInChildren<XRDirectInteractor>(true))
+            {
+                if (!hand.enabled) continue;
+                suspendedDefeatDirectHands.Add(hand);
+                hand.enabled = false;
+            }
+
+            foreach (var controller in xrPlayer.GetComponentsInChildren<XRBaseController>(true))
+            {
+                if (controller.model == null) continue;
+                foreach (var renderer in controller.model.GetComponentsInChildren<Renderer>(true))
+                    ShowDefeatVisual(renderer.gameObject, uiLayer);
+            }
+
+            foreach (var pointer in xrPlayer.GetComponentsInChildren<XRInteractorLineVisual>(true))
+                ShowDefeatVisual(pointer.gameObject, uiLayer);
+        }
+
+        private void ShowDefeatVisual(GameObject visual, int uiLayer)
+        {
+            if (defeatVisualLayers.ContainsKey(visual)) return;
+
+            defeatVisualLayers.Add(visual, visual.layer);
+            visual.layer = uiLayer;
+        }
+
+        private void RestoreDefeatPresentation()
+        {
+            if (defeatCamera != null)
+            {
+                defeatCamera.cullingMask = previousCameraMask;
+                defeatCamera.clearFlags = previousClearFlags;
+                defeatCamera.backgroundColor = previousBackgroundColor;
+            }
+            defeatCamera = null;
+
+            foreach (var entry in defeatRaySettings)
+            {
+                if (entry.Key == null) continue;
+                entry.Key.raycastMask = entry.Value.mask;
+                entry.Key.blockUIOnInteractableSelection = entry.Value.blocksUi;
+            }
+            defeatRaySettings.Clear();
+
+            foreach (var hand in suspendedDefeatDirectHands)
+                if (hand != null) hand.enabled = true;
+            suspendedDefeatDirectHands.Clear();
+
+            foreach (var entry in defeatVisualLayers)
+                if (entry.Key != null) entry.Key.layer = entry.Value;
+            defeatVisualLayers.Clear();
+        }
+
+        private void RestoreXrPresentation()
+        {
+            if (!showingXrResult) return;
+            showingXrResult = false;
+            RestoreDefeatPresentation();
+
+            if (locomotion != null && locomotion.xrOrigin == null && suspendedOrigin != null)
+                locomotion.xrOrigin = suspendedOrigin;
+            suspendedOrigin = null;
+
+            if (restoreTeleportArea && arenaTeleportArea != null) arenaTeleportArea.enabled = true;
+            if (restoreHud && combatHud != null) combatHud.SetActive(true);
         }
 
         private void Restart()

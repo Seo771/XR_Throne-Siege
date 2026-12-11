@@ -66,8 +66,12 @@ namespace ThroneSiege.Combat
         private void RegisterEnemies()
         {
             Transform playerTarget = player != null ? player.transform : null;
+            XRPlayerAttackTrigger attackTrigger = null;
             if (player != null && player.TryGetComponent(out XRPlayerTrackingTarget tracking))
+            {
                 playerTarget = tracking.Target;
+                attackTrigger = tracking.AttackTrigger;
+            }
 
             var candidates = enemies;
             if (candidates == null || candidates.Length == 0)
@@ -83,7 +87,7 @@ namespace ThroneSiege.Combat
                 if (health == null || health.IsDead || enemyHealths.Contains(health)) continue;
                 participants.Add(enemy);
                 enemyHealths.Add(health);
-                enemy.Configure(playerTarget);
+                enemy.Configure(playerTarget, attackTrigger);
                 enemy.SetBattleActive(false);
                 health.Died += OnEnemyDied;
                 var agent = enemy.GetComponent<UnityEngine.AI.NavMeshAgent>();

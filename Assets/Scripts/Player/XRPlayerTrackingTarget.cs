@@ -8,10 +8,13 @@ namespace ThroneSiege.Player
     [RequireComponent(typeof(XROrigin))]
     public sealed class XRPlayerTrackingTarget : MonoBehaviour
     {
+        [SerializeField, Min(0f)] private float attackTriggerRadius;
+
         private Transform head;
         private Transform groundTarget;
 
         public Transform Target => groundTarget != null ? groundTarget : transform;
+        public XRPlayerAttackTrigger AttackTrigger { get; private set; }
 
         private void Awake()
         {
@@ -21,6 +24,15 @@ namespace ThroneSiege.Player
             head = xrCamera.transform;
             groundTarget = new GameObject("XR Player Ground Target").transform;
             groundTarget.SetParent(transform, false);
+            if (attackTriggerRadius > 0f)
+            {
+                groundTarget.gameObject.layer = LayerMask.NameToLayer("Ignore Raycast");
+                var trigger = groundTarget.gameObject.AddComponent<SphereCollider>();
+                trigger.isTrigger = true;
+                trigger.radius = attackTriggerRadius;
+                trigger.center = new Vector3(0f, 0.9f, 0f);
+                AttackTrigger = groundTarget.gameObject.AddComponent<XRPlayerAttackTrigger>();
+            }
             Update();
         }
 

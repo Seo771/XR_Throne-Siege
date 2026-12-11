@@ -109,7 +109,7 @@ namespace ThroneSiege.Player
 
             foreach (var hit in Physics.RaycastAll(origin, offset.normalized, offset.magnitude,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(transform)) return false;
+                if (!SkullProjectile.IsOwnerCollider(hit.collider, transform)) return false;
             nextUseTime = Time.time + cooldown;
             lastUseFrame = Time.frameCount;
             int count = stats.IsPhaseTwo ? 3 : 1;

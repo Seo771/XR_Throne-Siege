@@ -47,7 +47,7 @@ namespace ThroneSiege.Player
                 bool blocked = Physics.RaycastAll(origin, offset.normalized, offset.magnitude,
                     Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).Any(hit =>
                         !hit.transform.IsChildOf(projectile.transform) &&
-                        !hit.transform.IsChildOf(projectile.Owner.transform) &&
+                        !SkullProjectile.IsOwnerCollider(hit.collider, projectile.Owner.transform) &&
                         !hit.transform.IsChildOf(enemy.transform));
                 if (blocked) continue;
                 enemy.Health.TakeDamage(projectile.Damage);

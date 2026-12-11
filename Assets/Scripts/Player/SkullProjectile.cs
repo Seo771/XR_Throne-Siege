@@ -10,6 +10,7 @@ namespace ThroneSiege.Player
         [SerializeField, Min(0.1f)] private float speed = 8f;
         [SerializeField, Min(0.1f)] private float lifetime = 4f;
         [SerializeField] private AudioSource flightAudio;
+        [SerializeField] private GameObject explosionVisual;
         public PlayerStats Owner { get; private set; }
         public float Damage { get; private set; }
         public float SoundVolumeScale { get; private set; } = 1f;
@@ -57,6 +58,22 @@ namespace ThroneSiege.Player
                 flightAudio.volume *= SoundVolumeScale;
                 flightAudio.Play();
             }
+        }
+
+        private void OnTriggerEnter(Collider other)
+        {
+            if (!launched || stopped || explosionVisual == null) return;
+            if (Owner != null && IsOwnerCollider(other, Owner.transform)) return;
+
+            explosionVisual.SetActive(true);
+        }
+
+        internal static bool IsOwnerCollider(Collider collider, Transform owner)
+        {
+            if (collider.transform.IsChildOf(owner)) return true;
+
+            var scythe = collider.GetComponentInParent<XRScytheGrab>();
+            return scythe != null && scythe.IsHeldBy(owner);
         }
 
         private void FixedUpdate()

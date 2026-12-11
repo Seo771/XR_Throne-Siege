@@ -28,6 +28,11 @@ namespace ThroneSiege.Player
 
         public bool canProcess => isActiveAndEnabled;
 
+        public bool IsHeldBy(Transform player)
+        {
+            return player != null && holder != null && grab.isSelected && holder.transform.IsChildOf(player);
+        }
+
         private void Awake()
         {
             grab = GetComponent<XRGrabInteractable>();

@@ -1,6 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 using ThroneSiege.Combat;
+using ThroneSiege.Player;
 using UnityStandardAssets.Characters.ThirdPerson;
 
 namespace ThroneSiege.AI
@@ -20,6 +21,7 @@ namespace ThroneSiege.AI
         private ActorHealth health;
         private EnemyStats stats;
         private ActorHealth targetHealth;
+        private XRPlayerAttackTrigger attackTrigger;
         private float nextAttackTime;
         private readonly AnimatorActionProgress actionProgress = new AnimatorActionProgress();
         private AICharacterControl movement;
@@ -67,9 +69,10 @@ namespace ThroneSiege.AI
                 animator.CrossFadeInFixedTime("Idle", 0.08f, 0);
         }
 
-        public void Configure(Transform player)
+        public void Configure(Transform player, XRPlayerAttackTrigger playerAttackTrigger = null)
         {
             target = player;
+            attackTrigger = playerAttackTrigger;
         }
 
         private void Awake()
@@ -158,7 +161,8 @@ namespace ThroneSiege.AI
             animator.SetBool("InCombat", true);
             FaceTarget();
             if (Time.time >= nextAttackTime && distance <= attackRange &&
-                Vector3.Angle(transform.forward, target.position - transform.position) < 20f && HasClearAttackPath())
+                Vector3.Angle(transform.forward, target.position - transform.position) < 20f &&
+                (attackTrigger == null || attackTrigger.Contains(this)) && HasClearAttackPath())
                 BeginAttack(distance);
         }
 
@@ -199,11 +203,21 @@ namespace ThroneSiege.AI
             Vector3 offset = target.position + Vector3.up - origin;
             foreach (var collider in Physics.OverlapSphere(origin, 0.03f,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (!collider.transform.IsChildOf(transform) && !collider.transform.IsChildOf(targetOwner)) return false;
+                if (BlocksAttackPath(collider, targetOwner)) return false;
             foreach (RaycastHit hit in Physics.RaycastAll(origin, offset.normalized, offset.magnitude,
                 Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-                if (!hit.transform.IsChildOf(transform) && !hit.transform.IsChildOf(targetOwner)) return false;
+                if (BlocksAttackPath(hit.collider, targetOwner)) return false;
             return true;
+        }
+
+        private bool BlocksAttackPath(Collider collider, Transform targetOwner)
+        {
+            if (collider.transform.IsChildOf(transform) || collider.transform.IsChildOf(targetOwner))
+                return false;
+
+            // XR Grab은 낫을 플레이어 계층 밖에 둔 채 손을 따라 움직인다.
+            var scythe = collider.GetComponentInParent<XRScytheGrab>();
+            return scythe == null || !scythe.IsHeldBy(targetOwner);
         }
 
         public void AttackFinished()
