@@ -33,10 +33,10 @@ namespace ThroneSiege.UI
         private int previousCameraMask;
         private CameraClearFlags previousClearFlags;
         private Color previousBackgroundColor;
-        private readonly Dictionary<XRRayInteractor, (LayerMask mask, bool blocksUi)> defeatRaySettings =
+        private readonly Dictionary<XRRayInteractor, (LayerMask mask, bool blocksUi)> resultRaySettings =
             new Dictionary<XRRayInteractor, (LayerMask, bool)>();
         private readonly Dictionary<GameObject, int> defeatVisualLayers = new Dictionary<GameObject, int>();
-        private readonly List<XRDirectInteractor> suspendedDefeatDirectHands = new List<XRDirectInteractor>();
+        private readonly List<XRDirectInteractor> suspendedResultDirectHands = new List<XRDirectInteractor>();
 
         private void Awake()
         {
@@ -108,7 +108,26 @@ namespace ThroneSiege.UI
             restoreHud = combatHud != null && combatHud.activeSelf;
             if (restoreHud) combatHud.SetActive(false);
 
+            PrepareResultInteraction();
             if (defeat) ShowDefeatOnly(headCamera);
+        }
+
+        private void PrepareResultInteraction()
+        {
+            // 승패 모두 무기를 잡은 상태에서도 기존 XR 레이로 재도전을 선택한다.
+            foreach (var ray in xrPlayer.GetComponentsInChildren<XRRayInteractor>(true))
+            {
+                resultRaySettings.Add(ray, (ray.raycastMask, ray.blockUIOnInteractableSelection));
+                ray.raycastMask = 1 << result.layer; // XRI의 물리 레이와 UI 레이어 필터가 같은 마스크를 사용한다.
+                ray.blockUIOnInteractableSelection = false;
+            }
+
+            foreach (var hand in xrPlayer.GetComponentsInChildren<XRDirectInteractor>(true))
+            {
+                if (!hand.enabled) continue;
+                suspendedResultDirectHands.Add(hand);
+                hand.enabled = false;
+            }
         }
 
         private void ShowDefeatOnly(Camera headCamera)
@@ -121,20 +140,6 @@ namespace ThroneSiege.UI
             headCamera.cullingMask = 1 << uiLayer;
             headCamera.clearFlags = CameraClearFlags.SolidColor;
             headCamera.backgroundColor = Color.black;
-
-            foreach (var ray in xrPlayer.GetComponentsInChildren<XRRayInteractor>(true))
-            {
-                defeatRaySettings.Add(ray, (ray.raycastMask, ray.blockUIOnInteractableSelection));
-                ray.raycastMask = 1 << uiLayer; // XRI의 물리 레이와 UI 레이어 필터가 같은 마스크를 사용한다.
-                ray.blockUIOnInteractableSelection = false;
-            }
-
-            foreach (var hand in xrPlayer.GetComponentsInChildren<XRDirectInteractor>(true))
-            {
-                if (!hand.enabled) continue;
-                suspendedDefeatDirectHands.Add(hand);
-                hand.enabled = false;
-            }
 
             foreach (var controller in xrPlayer.GetComponentsInChildren<XRBaseController>(true))
             {
@@ -155,7 +160,7 @@ namespace ThroneSiege.UI
             visual.layer = uiLayer;
         }
 
-        private void RestoreDefeatPresentation()
+        private void RestoreResultPresentation()
         {
             if (defeatCamera != null)
             {
@@ -165,17 +170,17 @@ namespace ThroneSiege.UI
             }
             defeatCamera = null;
 
-            foreach (var entry in defeatRaySettings)
+            foreach (var entry in resultRaySettings)
             {
                 if (entry.Key == null) continue;
                 entry.Key.raycastMask = entry.Value.mask;
                 entry.Key.blockUIOnInteractableSelection = entry.Value.blocksUi;
             }
-            defeatRaySettings.Clear();
+            resultRaySettings.Clear();
 
-            foreach (var hand in suspendedDefeatDirectHands)
+            foreach (var hand in suspendedResultDirectHands)
                 if (hand != null) hand.enabled = true;
-            suspendedDefeatDirectHands.Clear();
+            suspendedResultDirectHands.Clear();
 
             foreach (var entry in defeatVisualLayers)
                 if (entry.Key != null) entry.Key.layer = entry.Value;
@@ -186,7 +191,7 @@ namespace ThroneSiege.UI
         {
             if (!showingXrResult) return;
             showingXrResult = false;
-            RestoreDefeatPresentation();
+            RestoreResultPresentation();
 
             if (locomotion != null && locomotion.xrOrigin == null && suspendedOrigin != null)
                 locomotion.xrOrigin = suspendedOrigin;
