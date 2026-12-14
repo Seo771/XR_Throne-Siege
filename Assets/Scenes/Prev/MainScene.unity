@@ -10420,7 +10420,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 5628830644458369402, guid: 54b8e16457b72954baf51727b3be5e11, type: 3}
       propertyPath: m_IsActive
-      value: 0
+      value: 1
       objectReference: {fileID: 0}
     m_RemovedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 54b8e16457b72954baf51727b3be5e11, type: 3}
@@ -10479,6 +10479,9 @@ MonoBehaviour:
   result: {fileID: 619085446}
   victoryPanel: {fileID: 530934136}
   defeatPanel: {fileID: 64133210}
+  xrPlayer: {fileID: 0}
+  combatHud: {fileID: 0}
+  arenaTeleportArea: {fileID: 0}
 --- !u!1 &2400000000
 GameObject:
   m_ObjectHideFlags: 0
